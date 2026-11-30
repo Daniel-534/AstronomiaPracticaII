@@ -1,0 +1,306 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{fvextra}
+\RecustomVerbatimEnvironment{verbatim}{Verbatim}{fontsize=\small,breaklines=true,breakanywhere=true}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45\baselineskip}
+
+\title{Fotometría de apertura con \texttt{phot}} 
+\author{Notas de trabajo en IRAF}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section*{Propósito y secuencia}
+Estas notas organizan el procedimiento de fotometría de apertura a partir de
+imágenes ya reducidas. El flujo es: verificar las imágenes limpias, registrar
+la masa de aire, estimar el FWHM y el cielo, configurar los parámetros de
+\texttt{phot}, seleccionar las coordenadas de las estrellas, medirlas y
+exportar una tabla de magnitudes para cada filtro. Los valores numéricos que
+siguen son los del ejemplo de clase y deben comprobarse con los datos y el
+detector reales.
+
+\section{Verificar la reducción y abrir las imágenes}
+La imagen limpia se obtiene restando \texttt{bias} y \texttt{dark} a la imagen
+cruda y dividiendo por el \texttt{flat} normalizado:
+\[
+ I_{\mathrm{limpia}}=
+ \frac{I_{\mathrm{cruda}}-I_{\mathrm{bias}}-I_{\mathrm{dark}}}
+      {I_{\mathrm{flat, normalizado}}}.
+\]
+En el ejemplo se aplican los \texttt{flats} normalizados correspondientes a
+cada filtro: \texttt{NFlatV} para las imágenes en $V$ y \texttt{NFlatB} para
+las imágenes en $B$. Compruebe los nombres y el filtro antes de ejecutar
+\texttt{imarith}; no combine imágenes de filtros distintos.
+La notación del apunte para procesar dos imágenes de cada filtro es:
+\begin{verbatim}
+imarith BTrm92010,BTrm92011 / NFlatV FBTrm92010,FBTrm92011
+imarith BTrm92014,BTrm92015 / NFlatB FBTrm92014,FBTrm92015
+\end{verbatim}
+Adapte los nombres a los archivos disponibles y confirme que cada salida
+corresponda al filtro correcto.
+
+Abra una imagen reducida y su imagen limpia para compararlas:
+\begin{verbatim}
+display m92010 1
+display FBTrm92010.fits 2
+\end{verbatim}
+Inspeccione que la corrección no haya introducido defectos evidentes y que las
+fuentes estén centradas y dentro del área útil. Revise el encabezado de la
+imagen limpia; la opción \texttt{l+} solicita la versión larga:
+\begin{verbatim}
+imheader FBTrm92010.fits l+
+imheader FBTrm92010.fits l+ > header
+\end{verbatim}
+La segunda instrucción guarda el encabezado en el archivo de texto
+\texttt{header}. Compruebe especialmente las coordenadas, la fecha y hora,
+el tiempo de exposición, el filtro y el observatorio.
+
+\section{Calcular la masa de aire}
+La tarea \texttt{setairmass} calcula la masa de aire a partir de los datos del
+encabezado. Este valor describe la longitud de la trayectoria de la luz por la
+atmósfera; una masa de aire mayor puede implicar más extinción y peor calidad
+de imagen, lo que afecta la forma de la PSF. Consulte la ayuda y entre al
+paquete correspondiente:
+\begin{verbatim}
+help setairmass
+noao
+astutil
+unlearn setairmass
+epar setairmass
+\end{verbatim}
+
+En el editor de parámetros, relacione los campos de la tarea con los nombres
+de palabra clave presentes en el encabezado. En el ejemplo de clase se usan:
+\begin{center}
+\begin{tabularx}{0.92\linewidth}{@{}lX@{}}
+\toprule
+Parámetro de \texttt{setairmass} & Palabra clave del encabezado \\
+\midrule
+\texttt{ra}, \texttt{dec} & \texttt{RA}, \texttt{DEC} \\
+\texttt{equinox} & \texttt{EPOCH} \\
+\texttt{st}, \texttt{ut} & \texttt{ST}, \texttt{UT} \\
+\texttt{date} & \texttt{DATE-OBS} \\
+\texttt{exposure} & \texttt{EXPTIME} \\
+\texttt{airmass} & \texttt{AIRMASS} \\
+\texttt{utmiddle} & \texttt{UTMIDDLE} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+El campo \texttt{observatory} debe identificar el sitio de observación
+correcto. En los apuntes aparece \texttt{kpno} como ejemplo; no lo conserve si
+los datos fueron tomados en otro observatorio. Guarde los cambios y salga del
+editor con la opción de guardar y salir.
+
+Primero calcule y examine el valor sin escribirlo en el encabezado; después
+actualícelo para incorporarlo:
+\begin{verbatim}
+lpar setairmass
+setairmass FBTrm92010.fits update-
+setairmass FBTrm92010.fits update+
+\end{verbatim}
+Use el valor correspondiente a la mitad de la observación (\texttt{middle})
+cuando la tarea lo presente y verifique que \texttt{AIRMASS} quedó en el
+encabezado. Repita la operación para todas las imágenes que se analizarán.
+
+\section{Medir el FWHM y el nivel del cielo}
+Muestre una imagen limpia y abra la tarea interactiva de inspección:
+\begin{verbatim}
+display FBTrm92010.fits 1
+imexamine
+\end{verbatim}
+Seleccione varias estrellas brillantes, aisladas y no saturadas. Centre el
+cursor sobre una estrella y presione \texttt{r} para examinar su perfil radial.
+El perfil permite estimar la anchura a media altura. En el ejemplo,
+\[
+  \tfrac{1}{2}\,\mathrm{FWHM}\simeq 1.5\ \mathrm{pix},
+  \qquad \mathrm{FWHM}\simeq 3.0\ \mathrm{pix}.
+\]
+
+Estime también el cielo usando varias regiones sin estrellas ni defectos.
+Según los apuntes, con la tecla \texttt{|} se consultan estadísticas de esas
+regiones. Promedie los valores obtenidos; el ejemplo da
+\texttt{STDEV} $\simeq 7$ (ruido $\sigma$) y \texttt{MEAN} $\simeq 41$ (nivel
+del cielo). Para una estimación de FWHM más cuantitativa, centre el cursor en
+cada estrella y presione \texttt{a}. La salida presenta medidas como
+\texttt{ENCLOSED}, \texttt{MOFFAT} y \texttt{DIRECT}. Use el ajuste gaussiano
+\texttt{DIRECT} indicado en clase, repítalo para cuatro estrellas y promedie
+los resultados. El valor de referencia del ejemplo es
+$\mathrm{FWHM}_{\mathrm{promedio}}\simeq 3.0$ píxeles.
+
+\begin{figure}[ht]
+\centering
+\input{figuras/perfil_fwhm_apertura.tex}
+\caption{Esquema conceptual del perfil radial usado para estimar el FWHM; no representa una medición nueva.}
+\end{figure}
+
+\section{Configurar los parámetros de \texttt{phot}}
+Consulte la tarea y cargue el paquete de fotometría de apertura:
+\begin{verbatim}
+help phot
+noao
+digiphot
+apphot
+unlearn phot
+lpar phot
+\end{verbatim}
+\texttt{phot} utiliza tareas auxiliares. Configure y guarde cada grupo antes
+de medir.
+
+\subsection*{4.1. Parámetros de los datos: \texttt{datapars}}
+\begin{verbatim}
+lpar datapars
+epar datapars
+\end{verbatim}
+Los valores registrados en los apuntes son:
+\begin{center}
+\begin{tabularx}{0.94\linewidth}{@{}l l X@{}}
+\toprule
+Parámetro & Ejemplo & Significado o comprobación \\
+\midrule
+\texttt{scale} & 1.0 & Escala en unidades de píxel. \\
+\texttt{fwhmpsf} & 3.0 & FWHM medido en la imagen, en píxeles. \\
+\texttt{emission} & yes & Las fuentes son emisoras. \\
+\texttt{sigma} & 7.0 & Ruido estimado del cielo, en ADU. \\
+\texttt{datamin}, \texttt{datamax} & INDEF & Límites no especificados en el ejemplo. \\
+\texttt{noise} & poisson & Modelo de ruido anotado en clase. \\
+\texttt{readnoise} & 5.0 & Ruido de lectura; confirmar con los datos del CCD. \\
+\texttt{epadu} & 14.0 & Ganancia anotada en el ejemplo; verificar unidades. \\
+\texttt{exposure} & \texttt{EXPTIME} & Palabra clave del tiempo de exposición. \\
+\texttt{airmass} & \texttt{AIRMASS} & Palabra clave calculada en el paso anterior. \\
+\texttt{filter} & \texttt{FILTERS} & Palabra clave del filtro. \\
+\texttt{obstime} & \texttt{UT} & Palabra clave de hora anotada en clase. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Los demás campos deben revisarse con \texttt{lpar datapars} y ajustarse al
+encabezado y a la ganancia/ruido reales del detector. No copie valores de
+ejemplo si contradicen la documentación de los datos. Guarde y salga.
+
+\subsection*{4.2. Centrado: \texttt{centerpars}}
+\begin{verbatim}
+unlearn centerpars
+lpar centerpars
+epar centerpars
+\end{verbatim}
+Configure el algoritmo de centrado como \texttt{centroid}, con
+\texttt{cbox = 5.0} y \texttt{cthreshold = 0.0}. En los apuntes también se
+indica \texttt{clean = no}. Revise los restantes parámetros disponibles en su
+versión de IRAF; conserve un centrado consistente y compruebe visualmente que
+la caja no incluya estrellas vecinas. Guarde los cambios.
+
+\subsection*{4.3. Cielo local: \texttt{fitskypars}}
+\begin{verbatim}
+unlearn fitskypars
+lpar fitskypars
+epar fitskypars
+\end{verbatim}
+La tarea define el anillo de cielo alrededor de la apertura. Para el ejemplo,
+con FWHM de 3 píxeles, se adoptan \texttt{annulus = 15} y
+\texttt{dannulus = 9}, equivalentes a $5\,\mathrm{FWHM}$ y
+$3\,\mathrm{FWHM}$, respectivamente. El nivel medio de cielo medido fue
+aproximadamente 41 ADU. Evite que el anillo cruce estrellas, defectos o el
+borde de la imagen; ajuste sus dimensiones si la escena lo exige. La forma de
+estimar el cielo debe ser coherente con el fondo y con las opciones que muestre
+\texttt{fitskypars}. Guarde y salga.
+
+\begin{figure}[ht]
+\centering
+\input{figuras/anillo_cielo_apertura.tex}
+\caption{Esquema del anillo de cielo: \texttt{annulus} fija su radio interno y \texttt{dannulus} su ancho.}
+\end{figure}
+
+\subsection*{4.4. Aperturas y cero instrumental: \texttt{photpars}}
+\begin{verbatim}
+unlearn photpars
+lpar photpars
+epar photpars
+\end{verbatim}
+En el ejemplo de clase se prueban las aperturas
+\texttt{2, 3, 5, 9, 10, 15} píxeles y se adopta
+\texttt{zmag = 25.0}. La lista permite comparar magnitudes con radios distintos;
+no significa que todos los radios deban usarse en el resultado final. El cero
+instrumental es una convención para la magnitud instrumental y no sustituye
+una calibración fotométrica con estrellas estándar. Guarde y salga.
+
+\section{Seleccionar las coordenadas de las estrellas}
+Obtenga una lista de coordenadas para cada imagen, usando la herramienta
+interactiva indicada en los apuntes como \texttt{rimcur}. Centre el cursor en
+cada estrella aislada y presione la barra espaciadora para registrar su
+posición. Al terminar, cierre la tarea con \texttt{Ctrl-D}. Guarde las
+coordenadas $x,y$ en un archivo de texto asociado a la imagen; los apuntes
+usan como ejemplo \texttt{FBTrm92010.10}. Revise que los puntos seleccionados
+correspondan a estrellas válidas y no a píxeles defectuosos o fuentes mezcladas.
+
+\section{Ejecutar la fotometría de apertura}
+Una vez configuradas las tareas auxiliares, vuelva a \texttt{phot} y revise
+los parámetros:
+\begin{verbatim}
+unlearn phot
+epar phot
+\end{verbatim}
+Confirme que \texttt{datapars}, \texttt{centerpars}, \texttt{fitskypars} y
+\texttt{photpars} quedaron guardadas. El ejemplo trabaja una imagen a la vez:
+\begin{verbatim}
+phot FBTrm92010.fits
+\end{verbatim}
+En la ventana interactiva, seleccione cada estrella y presione la barra
+espaciadora para medirla. Al terminar, guarde la salida y salga de la tarea
+(en el editor de comandos interactivo, use \texttt{:wq} si esa opción está
+disponible). Repita el procedimiento para cada imagen y filtro, manteniendo
+registrados los archivos de coordenadas y los parámetros aplicados.
+
+La tarea genera un archivo de magnitudes, usualmente con extensión
+\texttt{.mag.1}. Allí se guardan, entre otros campos, la apertura, las
+coordenadas, la magnitud instrumental y su error. Inspeccione que no falten
+estrellas y que los resultados no estén afectados por saturación, mala
+estimación del cielo o centrado incorrecto.
+
+\section{Comparar aperturas y exportar resultados}
+Compare la magnitud instrumental de cada estrella entre las aperturas
+disponibles. Haga esta comparación por separado para cada filtro. Al crecer el
+radio, la magnitud suele cambiar mientras se incorpora más flujo de la estrella
+y luego se estabiliza; elija una apertura en la zona estable, evitando radios
+que añadan principalmente cielo o luz de estrellas vecinas.
+
+\begin{figure}[ht]
+\centering
+\input{figuras/magnitud_radio_apertura.tex}
+\caption{Esquema conceptual de magnitud instrumental frente al radio. Debe reemplazarse por la gráfica construida con las mediciones reales.}
+\end{figure}
+
+Para extraer las columnas principales del archivo \texttt{.mag.1}, use
+\texttt{txdump}. El ejemplo solicita identificador, coordenadas iniciales,
+radio, magnitud y error:
+\begin{verbatim}
+txdump FBTrm92010.fits.mag.1 id,xinit,yinit,rapert,mag,merr yes
+\end{verbatim}
+Para guardar la salida como texto plano:
+\begin{verbatim}
+txdump FBTrm92010.fits.mag.1 id,xinit,yinit,rapert,mag,merr yes > fotometria
+\end{verbatim}
+Repita la extracción para los archivos de cada filtro y conserve la asociación
+entre las mediciones de $B$ y $V$.
+
+\section*{Lista final de comprobación}
+\begin{itemize}
+  \setlength{\itemsep}{0pt}
+  \setlength{\parskip}{0pt}
+  \item Las imágenes usadas son las limpias y corresponden al filtro indicado.
+  \item La palabra clave \texttt{AIRMASS} se calculó y se guardó correctamente.
+  \item El FWHM y el nivel del cielo se estimaron en regiones/estrellas adecuadas.
+  \item Los parámetros de las tareas auxiliares se guardaron y se anotaron.
+  \item Se generó un archivo \texttt{.mag.1} y una tabla exportada por imagen.
+  \item La apertura final se justificó comparando magnitud contra radio para $B$ y $V$.
+\end{itemize}
+
+\end{document}

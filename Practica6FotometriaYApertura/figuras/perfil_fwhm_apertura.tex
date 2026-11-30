@@ -1,0 +1,12 @@
+\begin{tikzpicture}[x=1.32cm,y=0.82cm,>=Stealth]
+  \draw[->,thick] (0,0) -- (8.2,0) node[right] {distancia al centro (pixeles)};
+  \draw[->,thick] (0,0) -- (0,4.25) node[above] {intensidad};
+  \draw[thick,blue,smooth] plot coordinates
+    {(0.15,3.7) (0.45,3.45) (0.8,2.9) (1.15,2.05) (1.5,1.25)
+     (1.85,0.7) (2.3,0.38) (3.1,0.24) (4.3,0.2) (6.7,0.2)};
+  \draw[dashed] (0,1.95) -- (1.2,1.95);
+  \draw[dashed] (1.2,0) -- (1.2,1.95);
+  \node[anchor=west] at (1.35,2.18) {media altura};
+  \draw[<->,thick] (0.05,0.3) -- (1.2,0.3);
+  \node[anchor=north] at (0.65,0.16) {$\mathrm{FWHM}/2\simeq 1.5$ pix};
+\end{tikzpicture}

@@ -1,0 +1,11 @@
+\begin{tikzpicture}[x=1.32cm,y=0.82cm,>=Stealth]
+  \draw[->,thick] (0,0) -- (8.3,0) node[right] {radio de apertura (pixeles)};
+  \draw[->,thick] (0,0) -- (0,4.45) node[above,align=center] {magnitud\\instrumental};
+  \draw[thick,blue,smooth] plot coordinates
+    {(0.35,4.0) (0.8,3.2) (1.35,2.3) (2.0,1.65) (2.8,1.32)
+     (3.8,1.2) (5.0,1.17) (6.7,1.16) (7.8,1.16)};
+  \draw[dashed] (3.2,0) -- (3.2,1.26);
+  \node[align=center,anchor=north] at (3.2,-0.18) {apertura\\elegida};
+  \node[anchor=west] at (4.1,2.05) {zona estable};
+  \draw[->] (4.25,1.85) -- (5.0,1.3);
+\end{tikzpicture}

@@ -1,0 +1,257 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{fvextra}
+\RecustomVerbatimEnvironment{verbatim}{Verbatim}{fontsize=\small,breaklines=true,breakanywhere=true}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.4\baselineskip}
+
+\title{Fotometría PSF con IRAF/DAOPHOT}
+\author{Notas de trabajo}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section*{Objetivo y secuencia}
+Estas notas organizan la fotometría de fuentes mediante la función de dispersión
+puntual (PSF, por sus siglas en inglés), desde la preparación de la imagen hasta
+la revisión de los productos de \texttt{allstar}. El ejemplo utiliza la imagen
+limpia \texttt{FBTrm92010.fits}. Sustituya este nombre por el de la imagen y el
+filtro que esté procesando, y conserve las salidas de cada tarea.
+
+La fotometría de apertura realizada previamente se utiliza aquí para obtener
+posiciones y estimaciones iniciales de brillo. En campos densos, la PSF permite
+ajustar las fuentes considerando su perfil y la contribución de estrellas
+vecinas, mientras que una apertura amplia puede incluir luz contaminante.
+
+\begin{figure}[htbp]
+\centering
+\input{figuras/flujo_fotometria_psf.tex}
+\caption{Secuencia de trabajo: detección de fuentes, selección de estrellas para
+la PSF, construcción del modelo y ajuste fotométrico final.}
+\end{figure}
+
+\section{Medir el ruido de fondo y el FWHM}
+Abra la imagen limpia en la herramienta interactiva:
+\begin{verbatim}
+imexamine FBTrm92010.fits 1
+\end{verbatim}
+Con el cursor en regiones vacías, use la tecla \texttt{m} para medir las
+estadísticas del cielo. Tome varias medidas en zonas libres de estrellas,
+preferiblemente distribuidas por el campo (en el ejemplo, unas diez medidas en
+3--4 regiones limpias). Promedie las desviaciones estándar; el valor de
+referencia de los apuntes es
+\[
+  \sigma_{\mathrm{cielo}} \simeq 6.92\ \mathrm{ADU}.
+\]
+
+Para estimar la anchura de las estrellas, centre el cursor sobre unas diez
+estrellas brillantes, aisladas y no saturadas, y presione \texttt{a}. Examine
+el perfil y el ajuste \texttt{MOFFAT}; el promedio de los FWHM del ejemplo es
+aproximadamente $3.0$ píxeles. Use estos valores medidos —no los tome como
+constantes universales— al configurar las tareas siguientes.
+
+\section{Preparar los parámetros de DAOPHOT}
+Las tareas de detección y ajuste emplean parámetros de la imagen y del modelo.
+Revise los parámetros anteriores de \texttt{datapars}, \texttt{centerpars},
+\texttt{fitskypars} y \texttt{photpars}, y actualice el ruido y el FWHM con las
+mediciones de esta imagen. Los valores de referencia registrados en clase son:
+\begin{center}
+\begin{tabularx}{0.9\linewidth}{@{}l l X@{}}
+\toprule
+Parámetro & Valor de ejemplo & Uso \\
+\midrule
+\texttt{sigma} & 6.92 & Desviación estándar del fondo medida con \texttt{imexamine}. \\
+\texttt{fwhmpsf} & 3.00 pix & FWHM promedio de estrellas de referencia. \\
+\texttt{epadu} & 14.0 & Ganancia anotada en el ejemplo; verificar para el CCD usado. \\
+\texttt{readnoise} & 5.0 & Ruido de lectura anotado; verificar para el CCD usado. \\
+\texttt{annulus} & $\sim 5\,\mathrm{FWHM}$ & Radio interno del anillo de cielo. \\
+\texttt{dannulus} & $\sim 3\,\mathrm{FWHM}$ & Ancho del anillo de cielo. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Para la fotometría de apertura preliminar, el propósito es obtener una medida
+inicial del brillo central y posiciones para el análisis PSF, no reemplazar el
+ajuste de PSF. Por ello, en \texttt{photpars} use un radio de apertura cercano
+al FWHM (unos 3 píxeles en el ejemplo), en lugar de una apertura amplia de
+varios FWHM que podría incluir luz de fuentes vecinas.
+
+\section{Detectar las fuentes con \texttt{daofind}}
+Consulte y ajuste los parámetros de detección:
+\begin{verbatim}
+epar findpars
+\end{verbatim}
+En el ejemplo se usa \texttt{threshold = 4}. Esto establece un umbral de cuatro
+veces la desviación estándar sobre el fondo; las detecciones por debajo de ese
+umbral no se incluyen en el catálogo. Ejecute la detección sobre la imagen:
+\begin{verbatim}
+daofind FBTrm92010.fits
+\end{verbatim}
+La tarea crea un catálogo de coordenadas, normalmente con extensión
+\texttt{.coo.1}. Revise visualmente las fuentes candidatas superponiendo el
+catálogo en la imagen:
+\begin{verbatim}
+tvmark 1 FBTrm92010.fits.coo.1 mark=circle radii=3 color=204
+\end{verbatim}
+Confirme que los círculos marquen estrellas reales y no defectos, ruido o
+fuentes duplicadas. Ajuste los parámetros de detección si se observa un número
+excesivo de falsos positivos o si se pierden estrellas evidentes.
+
+\section{Preparar la fotometría inicial}
+Extraiga las coordenadas detectadas para usarlas como entrada de \texttt{phot}:
+\begin{verbatim}
+txdump FBTrm92010.fits.coo.1 xc,yc yes > FBTrm92010.coo
+\end{verbatim}
+Edite los parámetros de \texttt{phot} para que use la lista de coordenadas y
+no entre en modo interactivo:
+\begin{verbatim}
+epar phot
+\end{verbatim}
+Configure \texttt{coords = FBTrm92010.coo} e
+\texttt{interactive = no}, guarde los cambios y ejecute:
+\begin{verbatim}
+phot FBTrm92010.fits
+\end{verbatim}
+La salida de apertura proporciona posiciones y magnitudes iniciales que se
+utilizarán en la selección y ajuste PSF. Compruebe que la imagen, el catálogo
+\texttt{.coo.1} y la lista \texttt{.coo} correspondan todos al mismo filtro.
+
+\section{Seleccionar estrellas para el modelo PSF}
+Use \texttt{pstselect} para elegir estrellas de referencia adecuadas:
+\begin{verbatim}
+epar pstselect
+\end{verbatim}
+En los apuntes se establece \texttt{maxnpsf = 25} y
+\texttt{interactive = no}. Guarde los parámetros y ejecute la selección sobre
+la imagen. La tarea crea un archivo \texttt{.pst.1} con las estrellas elegidas
+para construir la PSF. Procure que sean brillantes, no saturadas, aisladas y
+representativas del perfil estelar en la imagen; descarte objetos afectados
+por vecinas o defectos.
+
+Para marcar las estrellas seleccionadas en DS9 y comprobar la lista, use:
+\begin{verbatim}
+pdump FBTrm92010.fits.pst.1 xc,yc yes | tvmark 1 STDIN color=205 mark=circle radii=3
+\end{verbatim}
+Verifique las posiciones antes de construir el modelo. Si la selección incluye
+estrellas contaminadas o con perfiles anómalos, corrija el catálogo y vuelva a
+seleccionar las candidatas.
+
+\section{Construir e inspeccionar la PSF}
+Configure los parámetros de DAOPHOT para modelar los perfiles. Los apuntes
+registran una configuración inicial y un ajuste posterior del radio de PSF;
+para la construcción final se indican los siguientes valores:
+\begin{center}
+\begin{tabularx}{0.9\linewidth}{@{}l l X@{}}
+\toprule
+Parámetro de \texttt{daopars} & Valor de referencia & Interpretación \\
+\midrule
+\texttt{function} & \texttt{auto} & Selección automática de la forma del modelo. \\
+\texttt{nclean} & 5 & Limpieza iterativa de fuentes contaminantes. \\
+\texttt{psfrad} & 15 pix & Radio del modelo, aproximadamente $5\,\mathrm{FWHM}$. \\
+\texttt{fitrad} & 3 pix & Radio de ajuste, aproximadamente un FWHM. \\
+\texttt{varorder} & 0 & Modelo PSF constante en el campo, según la configuración de clase. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+En la configuración preliminar también aparece \texttt{psfrad = 10}; antes de
+la construcción final, los apuntes lo actualizan a 15 píxeles. Registre el
+valor efectivo utilizado y confirme que el radio incluya las alas de las
+estrellas de referencia sin alcanzar innecesariamente fuentes vecinas.
+
+Indique la imagen y los archivos de fotometría/selección en los parámetros de
+\texttt{psf}; el ejemplo deja los nombres de archivos como \texttt{default}:
+\begin{verbatim}
+epar psf
+\end{verbatim}
+Compruebe que \texttt{image} corresponda a \texttt{FBTrm92010.fits} y que
+\texttt{photfile} y \texttt{pstfile} apunten a los productos de los pasos
+anteriores. Ejecute el modelo:
+\begin{verbatim}
+psf
+\end{verbatim}
+La tarea abre una ventana gráfica para inspeccionar cada estrella de referencia.
+Revise el perfil en distintas direcciones; en los apuntes se indican las teclas
+\texttt{n}, \texttt{s}, \texttt{e} y \texttt{w} para cambiar la vista. Acepte
+el ajuste con \texttt{a} o descártelo con \texttt{d}, según corresponda, y
+continúe con la siguiente estrella. Siga las indicaciones de la ventana activa
+(DS9 o terminal) para finalizar el ciclo interactivo; las notas de clase indican
+\texttt{q} en DS9 y luego \texttt{w} o \texttt{q} en la terminal según la etapa.
+
+Al terminar, conserve y revise los archivos generados por \texttt{psf}. En el
+ejemplo se nombran:
+\begin{verbatim}
+FBTrm92010.fits.psg.1
+FBTrm92010.fits.psf.1.fits
+\end{verbatim}
+El archivo \texttt{.psg.1} contiene residuos asociados a la construcción del
+modelo y ayuda a evaluar si las alas de las estrellas de referencia quedaron
+bien representadas.
+
+\section{Visualizar el modelo con \texttt{seepsf}}
+Configure \texttt{seepsf} para tomar el modelo generado y escribir una imagen
+visualizable:
+\begin{verbatim}
+epar seepsf
+\end{verbatim}
+En el ejemplo, indique el archivo \texttt{.psf.1.fits} como
+\texttt{psfimage} y \texttt{imagen\_psf.fits} como imagen de salida. Ejecute:
+\begin{verbatim}
+seepsf
+display imagen_psf.fits 2
+\end{verbatim}
+Inspeccione la imagen del modelo en DS9 para confirmar que la PSF sea suave,
+centrada y coherente con los perfiles de las estrellas seleccionadas. Si la
+forma es irregular o presenta residuos importantes, vuelva a revisar la
+selección y los parámetros antes de proceder.
+
+\section{Medir todas las fuentes con \texttt{allstar}}
+Una vez validado el modelo, revise la configuración de \texttt{allstar}:
+\begin{verbatim}
+epar allstar
+\end{verbatim}
+Confirme que la imagen, el catálogo de fotometría y la PSF pertenezcan al mismo
+filtro y a la misma imagen de ciencia. Después ejecute:
+\begin{verbatim}
+allstar
+\end{verbatim}
+La tarea genera tres productos principales:
+\begin{center}
+\begin{tabularx}{0.96\linewidth}{@{}l X@{}}
+\toprule
+Archivo & Contenido y revisión \\
+\midrule
+\texttt{FBTrm92010.fits.als.1} & Magnitudes instrumentales y parámetros ajustados para las fuentes medidas. \\
+\texttt{FBTrm92010.fits.arj.1} & Información de fuentes rechazadas o que no pudieron ajustarse; investigue las causas. \\
+\texttt{FBTrm92010.fits.sub.1.fits} & Imagen con las fuentes modeladas restadas; examine los residuos frente a la imagen original. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Una sustracción satisfactoria debe reducir las estrellas modeladas sin dejar
+residuos sistemáticos intensos. Residuos estelares grandes, asimétricos o
+extendidos pueden señalar una selección inadecuada, una PSF mal modelada,
+fuentes mezcladas o problemas de centrado. Revise también el archivo de
+rechazos; no interprete todas las fuentes como mediciones válidas sin comprobar
+sus indicadores de calidad.
+
+\section*{Comprobación final}
+\begin{itemize}
+  \setlength{\itemsep}{0pt}
+  \setlength{\parskip}{0pt}
+  \item La imagen y los catálogos usados corresponden al mismo filtro.
+  \item El ruido del cielo y el FWHM se midieron en regiones y estrellas adecuadas.
+  \item Se inspeccionaron las detecciones y las estrellas candidatas a PSF.
+  \item Se registraron los parámetros efectivos de \texttt{daopars}, \texttt{pstselect} y \texttt{psf}.
+  \item Se revisaron la imagen de PSF y los residuos de \texttt{allstar}.
+  \item Se conservaron los archivos \texttt{.als.1}, \texttt{.arj.1} y \texttt{.sub.1.fits}.
+\end{itemize}
+
+\end{document}

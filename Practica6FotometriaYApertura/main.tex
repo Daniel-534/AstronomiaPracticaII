@@ -1,0 +1,137 @@
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+
+% Core packages
+\usepackage{amsmath,amssymb}
+\usepackage{tikz-cd}
+\usepackage{multicol}
+
+% Paragraphs
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1\baselineskip}
+
+\title{Práctica 6: Fotometría de apertura y PSF en MEL25}
+\author{Nombre del estudiante}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Objetivo y datos}
+Realizar la reducción fotométrica del cúmulo MEL25 y medir sus estrellas en los
+filtros $B$ y $V$, usando las imágenes de ciencia limpias obtenidas en el
+informe anterior. Los datos corresponden a la CCD-FLI ML0900 (TUCAN), instalada
+en el observatorio de La Silla. La reducción previa se considera el punto de
+partida: antes de medir, confirme que las imágenes estén calibradas, alineadas
+si corresponde, sin defectos evidentes y con sus encabezados preservados.
+
+\section{Procedimiento}
+Siga los pasos en el orden indicado y conserve los parámetros utilizados, los
+archivos intermedios y las salidas de cada tarea para poder reproducir el
+análisis.
+
+\begin{enumerate}
+    \item \textbf{Organizar y verificar los datos.} Identifique las imágenes
+    limpias de MEL25 en $B$ y $V$. Compruebe en los encabezados los filtros, el
+    observatorio (La Silla), el tiempo de exposición y cualquier dato necesario
+    para la calibración. Trabaje sobre copias y registre los nombres de los
+    archivos usados.
+
+    \item \textbf{Inspeccionar las imágenes.} Visualice cada imagen de ciencia
+    y revise el fondo, las estrellas saturadas, los defectos residuales y el
+    centrado de las fuentes. Estime el nivel y la variación del cielo en una
+    región representativa. No incluya fuentes, defectos ni bordes en la
+    estimación del cielo.
+
+    \item \textbf{Preparar la tarea de fotometría.} Configure \texttt{phot}
+    para las imágenes limpias. Defina cómo se localizarán o centrarán las
+    estrellas, el método de estimación del cielo y los radios de la apertura de
+    medida. Seleccione los parámetros del anillo de cielo (radio interno y
+    ancho) de modo que quede fuera de la apertura y evite estrellas vecinas.
+    Anote los valores adoptados y aplique el mismo criterio a ambos filtros.
+
+    \item \textbf{Medir una serie de aperturas.} En una muestra inicial de
+    estrellas aisladas, mida el flujo y la magnitud instrumental para varios
+    radios de apertura, desde uno que reúna solo el núcleo hasta radios que
+    incluyan prácticamente toda la luz estelar sin contaminación significativa
+    de fuentes cercanas. Repita las mediciones en $B$ y $V$ manteniendo
+    consistente el procedimiento de cielo y centrado.
+
+    \item \textbf{Elegir y justificar la apertura óptima.} Grafique magnitud
+    instrumental frente al radio de apertura para las estrellas de control.
+    Compare cómo cambia la magnitud al aumentar el radio y localice la zona en
+    que la curva se estabiliza, antes de que el cielo o las estrellas vecinas
+    dominen la medida. Elija el radio con base en esa curva y en la dispersión
+    entre estrellas; explique el compromiso entre incluir el flujo estelar y
+    evitar ruido/contaminación. No adopte un valor sin mostrar evidencia.
+
+    \item \textbf{Obtener la fotometría de apertura final.} Con el radio
+    elegido, vuelva a ejecutar \texttt{phot} en las imágenes $B$ y $V$. Use
+    entre 8 y 10 estrellas aisladas como muestra de control y asegúrese de que
+    cada estrella medida en un filtro tenga su contraparte identificada en el
+    otro. Revise los errores, el centrado y posibles casos de saturación o
+    contaminación; excluya o identifique las mediciones no confiables.
+
+    \item \textbf{Construir el CMD de apertura.} Para cada estrella de control,
+    combine las mediciones emparejadas para calcular el color $B-V$ y use la
+    magnitud $V$ como eje vertical. Presente la tabla fotométrica con la
+    identificación de la estrella, magnitudes en $B$ y $V$, color $B-V$ y,
+    cuando estén disponibles, incertidumbres. Grafique el diagrama color-
+    magnitud (CMD) $V$ vs. $B-V$ e interprete la distribución observada,
+    comentando la secuencia del cúmulo, la dispersión y posibles valores
+    atípicos, sin atribuirles causas que los datos no sustenten.
+
+    \item \textbf{Seleccionar estrellas para la PSF.} En cada imagen, detecte
+    las fuentes y elija estrellas brillantes, no saturadas, aisladas y bien
+    muestreadas para representar la función de dispersión puntual (PSF).
+    Evite estrellas con vecinas dentro de sus alas, defectos o perfiles
+    claramente distintos. Documente los criterios de selección y revise
+    visualmente las candidatas.
+
+    \item \textbf{Construir y revisar la PSF.} Ajuste el modelo de PSF a las
+    estrellas seleccionadas y, si el procedimiento visto en clase lo requiere,
+    incluya las iteraciones y las estrellas adicionales indicadas. Inspeccione
+    la imagen/modelo de PSF y los residuos. Si hay estructura sistemática,
+    contaminación o estrellas mal ajustadas, corrija la selección o el modelo
+    y repita el ajuste. Guarde y entregue el archivo FITS de la PSF.
+
+    \item \textbf{Realizar la fotometría PSF.} Ajuste la PSF a todas las
+    fuentes detectables del campo en cada filtro, siguiendo el flujo de trabajo
+    practicado en clase. Examine los indicadores de calidad, residuos y
+    magnitudes; identifique mediciones fallidas, objetos saturados y fuentes
+    confundidas. Genere y guarde la imagen FITS de sustracción de las estrellas
+    y verifique que las fuentes modeladas hayan sido removidas razonablemente
+    sin dejar residuos sistemáticos importantes.
+
+    \item \textbf{Construir y analizar el CMD masivo.} Empareje las fuentes
+    medidas por PSF entre $B$ y $V$, usando un criterio de identificación
+    consistente. Calcule $B-V$ y grafique $V$ vs. $B-V$ para todas las fuentes
+    con medidas válidas en ambos filtros. Explique el patrón global, la
+    dispersión y las limitaciones debidas a errores, detección incompleta,
+    saturación o mezclas de estrellas. Indique los criterios de calidad
+    aplicados y cuántas fuentes quedaron en el diagrama.
+
+    \item \textbf{Preparar el informe.} Escriba los resultados como un
+    artículo científico breve: objetivo, datos y reducción de partida,
+    metodología reproducible, resultados, análisis y conclusiones. Incluya las
+    figuras y tablas con títulos, ejes/unidades, leyendas y referencias dentro
+    del texto. No presente únicamente las gráficas: explique qué muestran y
+    cómo respaldan las decisiones y conclusiones.
+\end{enumerate}
+
+\section{Entregables}
+Incluya en el informe y en la entrega digital:
+\begin{itemize}
+    \item La gráfica de magnitud instrumental vs. radio de apertura y la
+    justificación del radio óptimo elegido.
+    \item La tabla fotométrica de la muestra de control (8--10 estrellas
+    aisladas) y su CMD de apertura, $V$ vs. $B-V$.
+    \item El CMD masivo, $V$ vs. $B-V$, con todas las fuentes válidas medidas
+    mediante fotometría PSF.
+    \item La imagen/archivo FITS de la PSF y la imagen FITS de sustracción de
+    las estrellas, además de los archivos de resultados requeridos para
+    reproducir las mediciones.
+\end{itemize}
+
+\end{document}

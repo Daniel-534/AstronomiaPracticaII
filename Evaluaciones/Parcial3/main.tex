@@ -1,0 +1,148 @@
+
+\documentclass[11pt]{article}
+\usepackage[margin=2cm]{geometry}
+
+% Core packages
+\usepackage{amsmath,amssymb}
+\usepackage{tikz-cd}
+\usepackage{multicol}
+\usepackage{parskip}
+\usepackage{xcolor}
+% Paragraphs
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1\baselineskip}
+
+\title{Examen 3 -- AstroPráctica II}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Parte práctica}
+
+\subsection{Datos de la carpeta \texttt{CRUDOS}}
+\begin{enumerate}
+    \item ¿Qué tipos de imágenes están presentes en el paquete de \texttt{CRUDOS}?\par
+    \emph{La respuesta debe incluir el nombre del archivo y el tipo de imagen. Ejemplo: 001 -- Light; o, si es una secuencia, 001--005 -- Light.}
+
+    \item ¿Todas las imágenes fueron tomadas con el mismo filtro?
+
+    \item ¿Cuál es el valor de la temperatura de la CCD? ¿Durante el tiempo que se tomaron estas imágenes hay algún cambio térmico de la cámara?
+
+    \item ¿Cuál fue la fecha y hora de la observación del objeto de ciencia?
+
+    \item ¿Hay \emph{overscan}? Si la respuesta es positiva, indique cuál es la zona del BIAS y del TRIM. Si la respuesta es negativa, escriba NA.\par
+    \emph{Nota: recuerde que las zonas se establecen así: [x1:x2, y1:y2].}
+\end{enumerate}
+
+\subsection{Datos de la carpeta \texttt{REDUCIDOS}}
+\begin{enumerate}
+    \item Con la imagen reducida \texttt{image01.fits}, determine la desviación estándar del cielo \textbf{SIN ESTRELLAS} (de un valor aproximado).
+
+    \item Determine el valor cuantitativo del FWHM de los tres objetos de la imagen a continuación.\par
+    \emph{Ob1: izquierda, Ob2: centro, Ob3: derecha.}
+
+    \item Para los mismos objetos del punto anterior, ¿cuáles son sus coordenadas?\par
+    \emph{Ob1: izquierda, Ob2: centro, Ob3: derecha.}
+
+    \item Para la imagen reducida \texttt{image02.fits}: ¿cuál es el valor de la masa de aire?\par
+    \emph{Nota: ya está calculado, sólo se debe reportar el valor.}
+\end{enumerate}
+
+\section{Parte teórica}
+\emph{En cada pregunta se marca en rojo la respuesta correcta y se incluye
+una justificación breve.}
+\begin{enumerate}
+    \item Al inspeccionar con \texttt{implot} promediando líneas (\texttt{:l 10 500}) una imagen cruda de 350--512 px, observas: señal del campo entre columnas 1 y 318, un pico abrupto de descarga del amplificador cerca de la columna 322, y una zona estable entre las columnas 330 y 350.\par
+    Para \texttt{colbias}, elegiría:
+    \[
+      \texttt{BIAS} = \textcolor{red}{[330:350,\,1:512]}, \qquad
+      \texttt{TRIM} = \textcolor{red}{[1:318,\,1:512]}.
+    \]
+    \emph{Justificación:} el BIAS se estima en la zona estable del \texttt{overscan}, evitando el pico de descarga; el TRIM conserva solo las columnas con señal científica. Incluir el pico sesga el nivel de bias y puede dejar una corrección artificial en la imagen. Mantener el \texttt{overscan} dentro del TRIM incorpora píxeles que no representan el campo y altera estadísticas y análisis posteriores.
+
+    \item ¿Cuál de las siguientes afirmaciones sobre la eficiencia cuántica de un CCD es correcta?
+    \begin{itemize}
+        \item No varía con la longitud de onda de la luz.
+        \item Siempre es del 100\% en longitudes de onda visibles.
+        \item Es mayor en CCDs sin refrigeración.
+        \item \textcolor{red}{Indica qué fracción de fotones incidentes generan electrones detectables.}
+    \end{itemize}
+    \emph{Justificación:} la eficiencia cuántica mide la conversión de fotones incidentes en cargas detectables y depende de la longitud de onda y del detector.
+
+    \item ¿Cuál es el orden correcto para reducir imágenes CCD?
+    \begin{itemize}
+        \item Ciencia $\to$ Flat $\to$ Bias $\to$ Dark.
+        \item \textcolor{red}{Bias $\to$ Dark $\to$ Flat $\to$ Ciencia.}
+        \item Bias $\to$ Flat $\to$ Ciencia $\to$ Dark.
+        \item Flat $\to$ Dark $\to$ Bias $\to$ Ciencia.
+    \end{itemize}
+    \emph{Justificación:} primero se corrigen los niveles electrónicos con bias y dark; después se construye y normaliza el flat corregido, que se usa para corregir la imagen de ciencia.
+
+    \item ¿Cómo se puede calcular la ganancia de una cámara CCD?
+    \begin{itemize}
+        \item Usando imágenes bias y dark.
+        \item \textcolor{red}{Comparando imágenes flat con diferente tiempo de exposición y calculando la relación entre electrones y ADUs.}
+        \item Restando una imagen de ciencia a una imagen bias.
+        \item Solo puede obtenerse a partir del manual del fabricante.
+    \end{itemize}
+    \emph{Justificación:} las mediciones de flats permiten relacionar la señal registrada en ADU con el número de electrones producidos; la ganancia expresa esa conversión.
+
+    \item ¿Cuál es la tarea en IRAF que les permite hacer operaciones matemáticas entre imágenes?
+    \begin{itemize}
+        \item \texttt{help}
+        \item \texttt{imestadistic}
+        \item \texttt{imstatistics}
+        \item \textcolor{red}{\texttt{imarith}}
+    \end{itemize}
+    \emph{Justificación:} \texttt{imarith} realiza operaciones aritméticas entre imágenes o entre una imagen y un valor.
+
+    \item ¿Cuáles son las tareas que deben estar bien configuradas para hacer una buena fotometría de apertura?
+    \begin{itemize}
+        \item \texttt{datapars}, \texttt{fwhm}, \texttt{ganancia}, \texttt{annulus}
+        \item \texttt{centerpars}, \texttt{fitskypars}, \texttt{phot}, \texttt{datapars}
+        \item \textcolor{red}{\texttt{fitskypars}, \texttt{photpars}, \texttt{datapars}, \texttt{centerpars}}
+        \item \texttt{photpars}, \texttt{fitpars}, \texttt{centerpars}, \texttt{datapars}
+    \end{itemize}
+    \emph{Justificación:} estos parámetros controlan los datos y el ruido, el centrado, la estimación local del cielo y las aperturas fotométricas.
+
+    \item ¿Para hacer una fotometría PSF se necesita tener una excelente fotometría de apertura?
+    \begin{itemize}
+        \item Verdadero.
+        \item \textcolor{red}{Falso.}
+    \end{itemize}
+    \emph{Justificación:} la fotometría de apertura inicial proporciona detecciones y estimaciones útiles, pero no necesita ser excelente; el ajuste PSF refina las medidas, sobre todo en campos congestionados.
+
+    \item ¿Cuál es la tarea en IRAF que permite calcular y escribir la masa de aire en el encabezado de una imagen?\par
+    \textcolor{red}{\texttt{setairmass}.}\par
+    \emph{Justificación:} esta tarea calcula la masa de aire usando la información temporal y de posición disponible en el encabezado y puede escribir el resultado allí.
+
+    \item ¿Por qué en un procedimiento de fotometría PSF suele realizarse primero una fotometría de apertura inicial sobre las fuentes detectadas (daofind) antes de ajustar y sustraer el modelo PSF a todo el campo?
+    \begin{itemize}
+        \item \textcolor{red}{Porque la fotometría de apertura previa entrega estimaciones iniciales de posición (centrado) y flujo/magnitud que sirven como punto de partida para ajustar y escalar iterativamente el modelo de PSF a cada estrella, especialmente en regiones con fuentes superpuestas.}
+        \item Porque la fotometría PSF no puede ejecutarse si no se elimina previamente el archivo de salida de phot.
+        \item Porque phot corrige la extinción atmosférica y la masa de aire, pasos que no existen en la fotometría PSF.
+        \item Porque la fotometría de apertura reemplaza la necesidad de seleccionar estrellas candidatas para la PSF.
+    \end{itemize}
+    \emph{Justificación:} las posiciones y brillos iniciales facilitan el ajuste iterativo de las fuentes; la selección de estrellas de referencia para construir la PSF sigue siendo necesaria.
+
+    \item ¿En qué situación observacional la fotometría de apertura simple (con un radio fijo grande) entrega resultados más confiables y directos que una fotometría PSF compleja?
+    \begin{itemize}
+        \item \textcolor{red}{En campos muy dispersos con estrellas bien aisladas y separadas entre sí, donde no hay solapamiento de perfiles y se busca medir el flujo total integrado sin depender de un modelo analítico de PSF.}
+        \item En el núcleo ultradenso de un cúmulo globular donde todas las estrellas se superponen en una misma apertura.
+        \item Cuando las imágenes no tienen calibración de bias ni de flat-field.
+        \item Cuando las estrellas están saturadas en su núcleo.
+    \end{itemize}
+    \emph{Justificación:} las fuentes aisladas permiten medir su flujo total en una apertura sin contaminación de vecinas; en campos densos la PSF separa mejor los perfiles superpuestos.
+
+    \item Al analizar el origen físico de las distintas fuentes de ruido en una imagen astronómica tomada con una cámara CCD, ¿cuál de las siguientes afirmaciones distingue correctamente el ruido de lectura (\emph{read noise}), el ruido de disparo (\emph{shot noise}) y la corriente oscura (\emph{dark current})?
+    \begin{itemize}
+        \item El \emph{read noise} aumenta proporcionalmente al tiempo de exposición porque el amplificador se calienta con el tiempo; el \emph{shot noise} es constante en ADU sin importar cuántos fotones lleguen; y la corriente oscura solo aparece cuando el obturador está abierto.
+        \item El \emph{shot noise} es un defecto de la electrónica de lectura que se elimina restando un MasterBias; el \emph{read noise} obedece a la llegada aleatoria de fotones; y la corriente oscura es independiente de la temperatura del chip.
+        \item \textcolor{red}{El \emph{read noise} se introduce en la electrónica al leer y convertir la carga en voltaje/ADU y no depende del tiempo de exposición; el \emph{shot noise} sigue la estadística de Poisson y crece con el flujo y el tiempo de exposición; y la corriente oscura proviene de la generación térmica de electrones en el silicio, aumentando con el tiempo de exposición y reduciéndose drásticamente al enfriar el detector.}
+        \item Todos los ruidos en una CCD crecen linealmente con el tiempo de exposición y ninguno depende de la ganancia ni de la temperatura del sensor.
+    \end{itemize}
+    \emph{Justificación:} el ruido de lectura procede de la electrónica; el ruido de disparo es estadístico y depende de la señal acumulada; la corriente oscura es térmica, depende del tiempo y disminuye al enfriar el CCD.
+\end{enumerate}
+\end{document}

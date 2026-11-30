@@ -1,0 +1,20 @@
+\begin{tikzpicture}[
+  stage/.style={draw,rounded corners,thick,align=center,text width=3.05cm,minimum height=1.05cm,font=\small},
+  flow/.style={-{Stealth[length=2.5mm]},thick}
+]
+  \node[stage] (image) at (1.65,0) {Imagen limpia\\medir $\sigma$ y FWHM};
+  \node[stage] (detect) at (5.15,0) {\texttt{daofind}\\detectar fuentes};
+  \node[stage] (aperture) at (8.65,0) {\texttt{phot}\\posiciones y brillo inicial};
+  \node[stage] (select) at (12.15,0) {\texttt{pstselect}\\elegir estrellas PSF};
+  \node[stage] (build) at (12.15,-2.25) {\texttt{psf}\\construir el modelo};
+  \node[stage] (inspect) at (8.65,-2.25) {\texttt{seepsf}\\inspeccionar la PSF};
+  \node[stage] (fit) at (5.15,-2.25) {\texttt{allstar}\\ajustar todas las fuentes};
+  \node[stage] (outputs) at (1.65,-2.25) {Salidas\\\texttt{.als}, \texttt{.arj}, \texttt{.sub}};
+  \draw[flow] (image.east) -- (detect.west);
+  \draw[flow] (detect.east) -- (aperture.west);
+  \draw[flow] (aperture.east) -- (select.west);
+  \draw[flow] (select.south) -- (build.north);
+  \draw[flow] (build.west) -- (inspect.east);
+  \draw[flow] (inspect.west) -- (fit.east);
+  \draw[flow] (fit.west) -- (outputs.east);
+\end{tikzpicture}
