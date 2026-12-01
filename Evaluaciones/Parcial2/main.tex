@@ -4,6 +4,7 @@
 
 % Core packages
 \usepackage{amsmath,amssymb}
+\usepackage{graphicx}
 \usepackage{tikz-cd}
 \usepackage{multicol}
 \usepackage{parskip}
@@ -12,7 +13,7 @@
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{1\baselineskip}
 
-\title{Examen 3 -- AstroPráctica II}
+\title{Examen 2 -- AstroPráctica II}
 \author{}
 \date{\today}
 
@@ -24,32 +25,80 @@
 \subsection{Datos de la carpeta \texttt{CRUDOS}}
 \begin{enumerate}
     \item ¿Qué tipos de imágenes están presentes en el paquete de \texttt{CRUDOS}?\par
-    \emph{La respuesta debe incluir el nombre del archivo y el tipo de imagen. Ejemplo: 001 -- Light; o, si es una secuencia, 001--005 -- Light.}
+    \textbf{Respuesta:}
+    \begin{itemize}
+        \item \texttt{001--030.fits}: Bias Frame (30 imágenes).
+        \item \texttt{031--035.fits}: Dark Frame (5 imágenes).
+        \item \texttt{036.fits}: Light Frame (1 imagen).
+        \item \texttt{037--040.fits}: Flat Frame (4 imágenes).
+    \end{itemize}
 
-    \item ¿Todas las imágenes fueron tomadas con el mismo filtro?
+    \item ¿Todas las imágenes fueron tomadas con el mismo filtro?\par
+    \textbf{Respuesta:} No. Los archivos \texttt{001--030.fits} y
+    \texttt{036--040.fits} tienen filtro V; los archivos
+    \texttt{031--035.fits} tienen filtro Ha.
 
-    \item ¿Cuál es el valor de la temperatura de la CCD? ¿Durante el tiempo que se tomaron estas imágenes hay algún cambio térmico de la cámara?
+    \item ¿Cuál es el valor de la temperatura de la CCD? ¿Durante el tiempo que se tomaron estas imágenes hay algún cambio térmico de la cámara?\par
+    \textbf{Respuesta:} La temperatura registrada en \texttt{CCD-TEMP} es
+    $-24.94\,^{\circ}\mathrm{C}$ en las 40 imágenes. No se observa cambio en
+    los registros, incluidos los obtenidos el 2 y el 25 de octubre de 2024.
 
-    \item ¿Cuál fue la fecha y hora de la observación del objeto de ciencia?
+    \item ¿Cuál fue la fecha y hora de la observación del objeto de ciencia?\par
+    \textbf{Respuesta:} La observación de ciencia corresponde a
+    \texttt{Crudos/036.fits} (Light Frame), tomada el 2 de octubre de 2024 a
+    las 00:25:45.935 UTC.
 
     \item ¿Hay \emph{overscan}? Si la respuesta es positiva, indique cuál es la zona del BIAS y del TRIM. Si la respuesta es negativa, escriba NA.\par
-    \emph{Nota: recuerde que las zonas se establecen así: [x1:x2, y1:y2].}
+    \emph{Nota: las zonas se expresan como \texttt{[x1:x2, y1:y2]}.}\par
+    \textbf{Respuesta:} \texttt{NA}. En las imágenes \texttt{P5-2.png} y
+    \texttt{P5-3.png}, los perfiles promediados de \texttt{Crudos/036.fits}
+    recorren las columnas y las líneas, respectivamente. No se observa en los
+    bordes una franja diferenciada ni una transición clara que permita
+    identificar una región de \emph{overscan}; la señal de fondo y los picos de
+    las fuentes continúan a lo largo de los perfiles. Además, el encabezado de
+    la imagen no declara las secciones \texttt{BIASSEC} ni \texttt{TRIMSEC}.
+    Con la evidencia disponible, no se identifica \emph{overscan}, por lo que
+    corresponde reportar \texttt{NA}.
 \end{enumerate}
 
 \subsection{Datos de la carpeta \texttt{REDUCIDOS}}
 \begin{enumerate}
-    \item Con la imagen reducida \texttt{image01.fits}, determine la desviación estándar del cielo \textbf{SIN ESTRELLAS} (de un valor aproximado).
+    \item Con la imagen reducida \texttt{image01.fits}, determine la desviación estándar del cielo \textbf{SIN ESTRELLAS} (de un valor aproximado).\par
+    \textbf{Respuesta:} En la región \texttt{[153:224, 197:199]}, el valor
+    medido por \texttt{stddev} es $9.31$ ADU (con 216 píxeles y media de
+    $4.214$ ADU). Por tanto, la desviación estándar aproximada del cielo es
+    $9.31$ ADU.
 
     \item Determine el valor cuantitativo del FWHM de los tres objetos de la imagen a continuación.\par
     \emph{Ob1: izquierda, Ob2: centro, Ob3: derecha.}
+    \begin{center}
+        \includegraphics[width=0.72\linewidth]{img.png}
+    \end{center}
+    \textbf{Comandos IRAF:}
+\begin{verbatim}
+display Reducidos/image01.fits 1
+imexamine Reducidos/image01.fits
+\end{verbatim}
+    En DS9 coloca el cursor sobre cada objeto marcado y pulsa \texttt{a}; anota
+    las estimaciones de FWHM que aparecen en la salida.\par
+    \textbf{Respuesta pendiente:} FWHM de Ob1, Ob2 y Ob3.
 
     \item Para los mismos objetos del punto anterior, ¿cuáles son sus coordenadas?\par
-    \emph{Ob1: izquierda, Ob2: centro, Ob3: derecha.}
+    \emph{Ob1: izquierda, Ob2: centro, Ob3: derecha.}\par
+    Usa las coordenadas \texttt{x,y} impresas por \texttt{imexamine} al medir
+    cada objeto en el ítem anterior.\par
+    \textbf{Respuesta pendiente:} coordenadas de Ob1, Ob2 y Ob3.
 
     \item Para la imagen reducida \texttt{image02.fits}: ¿cuál es el valor de la masa de aire?\par
-    \emph{Nota: ya está calculado, sólo se debe reportar el valor.}
+    \emph{Nota: ya está calculado, sólo se debe reportar el valor.}\par
+    \textbf{Comando IRAF:}
+\begin{verbatim}
+hselect Reducidos/image02.fits $AIRMASS yes
+\end{verbatim}
+    Si no aparece valor, revisa el encabezado con
+    \texttt{imheader Reducidos/image02.fits long+}.\par
+    \textbf{Respuesta pendiente:} valor de masa de aire.
 \end{enumerate}
-
 \section{Parte teórica}
 \emph{En cada pregunta se marca en rojo la respuesta correcta y se incluye
 una justificación breve.}
