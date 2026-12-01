@@ -25,6 +25,13 @@
 \subsection{Datos de la carpeta \texttt{CRUDOS}}
 \begin{enumerate}
     \item ¿Qué tipos de imágenes están presentes en el paquete de \texttt{CRUDOS}?\par
+    \textbf{Comandos IRAF:}
+\begin{verbatim}
+pwd
+dir
+imheader Crudos/001.fits long+
+hselect Crudos/*.fits "$I,IMAGETYP" yes
+\end{verbatim}
     \textbf{Respuesta:}
     \begin{itemize}
         \item \texttt{001--030.fits}: Bias Frame (30 imágenes).
@@ -34,22 +41,47 @@
     \end{itemize}
 
     \item ¿Todas las imágenes fueron tomadas con el mismo filtro?\par
+    \textbf{Comando IRAF:}
+\begin{verbatim}
+hselect Crudos/*fits "$I,FILTER" yes
+\end{verbatim}
     \textbf{Respuesta:} No. Los archivos \texttt{001--030.fits} y
     \texttt{036--040.fits} tienen filtro V; los archivos
     \texttt{031--035.fits} tienen filtro Ha.
 
     \item ¿Cuál es el valor de la temperatura de la CCD? ¿Durante el tiempo que se tomaron estas imágenes hay algún cambio térmico de la cámara?\par
+    \textbf{Comando IRAF:}
+\begin{verbatim}
+hselect Crudos/*.fits "$I,DATE-OBS,CCD-TEMP" yes
+\end{verbatim}
     \textbf{Respuesta:} La temperatura registrada en \texttt{CCD-TEMP} es
     $-24.94\,^{\circ}\mathrm{C}$ en las 40 imágenes. No se observa cambio en
     los registros, incluidos los obtenidos el 2 y el 25 de octubre de 2024.
 
     \item ¿Cuál fue la fecha y hora de la observación del objeto de ciencia?\par
+    \textbf{Comando IRAF:}
+\begin{verbatim}
+hselect Crudos/*.fits "$I,IMAGETYP,DATE-OBS" yes
+\end{verbatim}
     \textbf{Respuesta:} La observación de ciencia corresponde a
     \texttt{Crudos/036.fits} (Light Frame), tomada el 2 de octubre de 2024 a
     las 00:25:45.935 UTC.
 
     \item ¿Hay \emph{overscan}? Si la respuesta es positiva, indique cuál es la zona del BIAS y del TRIM. Si la respuesta es negativa, escriba NA.\par
     \emph{Nota: las zonas se expresan como \texttt{[x1:x2, y1:y2]}.}\par
+    \textbf{Comandos IRAF:}
+\begin{verbatim}
+imheader Crudos/001.fits long+
+implot Crudos/001.fits
+imheader Crudos/036.fits long+
+implot Crudos/036.fits
+\end{verbatim}
+    En la ventana gráfica de \texttt{implot}, para \texttt{Crudos/001.fits} se
+    usó \texttt{:l 10 500}; para \texttt{Crudos/036.fits} se usaron:
+\begin{verbatim}
+:l 10 500
+:c 10 500
+\end{verbatim}
     \textbf{Respuesta:} \texttt{NA}. En las imágenes \texttt{P5-2.png} y
     \texttt{P5-3.png}, los perfiles promediados de \texttt{Crudos/036.fits}
     recorren las columnas y las líneas, respectivamente. No se observa en los
@@ -64,6 +96,10 @@
 \subsection{Datos de la carpeta \texttt{REDUCIDOS}}
 \begin{enumerate}
     \item Con la imagen reducida \texttt{image01.fits}, determine la desviación estándar del cielo \textbf{SIN ESTRELLAS} (de un valor aproximado).\par
+    \textbf{Comando IRAF:}
+\begin{verbatim}
+imstatistics image01.fits[153:224,197:199] fields="image,npix,mean,stddev"
+\end{verbatim}
     \textbf{Respuesta:} En la región \texttt{[153:224, 197:199]}, el valor
     medido por \texttt{stddev} es $9.31$ ADU (con 216 píxeles y media de
     $4.214$ ADU). Por tanto, la desviación estándar aproximada del cielo es
@@ -84,6 +120,10 @@ imexamine Reducidos/image01.fits
     \textbf{Respuesta pendiente:} FWHM de Ob1, Ob2 y Ob3.
 
     \item Para los mismos objetos del punto anterior, ¿cuáles son sus coordenadas?\par
+    \textbf{Comando IRAF:}
+\begin{verbatim}
+imexamine Reducidos/image01.fits
+\end{verbatim}
     \emph{Ob1: izquierda, Ob2: centro, Ob3: derecha.}\par
     Usa las coordenadas \texttt{x,y} impresas por \texttt{imexamine} al medir
     cada objeto en el ítem anterior.\par
